@@ -1,0 +1,11 @@
+{
+    "sqltools.connections": [
+        {
+            "previewLimit": 50,
+            "driver": "SQLite",
+            "name": "MyLocalDB",
+            "database": "${workspaceFolder:SQL Practice}/database.db"
+        }
+    ],
+    "sqltools.useNodeRuntime": true
+}
