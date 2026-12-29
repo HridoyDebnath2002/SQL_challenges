@@ -1,0 +1,39 @@
+name: Database tests
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sql-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start disposable SQL Server
+        run: |
+          docker run -d --name qa-sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='DemoOnly!2026Sql' -e MSSQL_PID=Developer mcr.microsoft.com/mssql/server:2022-latest
+          for i in $(seq 1 60); do
+            if docker exec qa-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'DemoOnly!2026Sql' -C -Q 'SELECT 1' >/dev/null 2>&1; then exit 0; fi
+            sleep 3
+          done
+          docker logs qa-sql
+          exit 1
+      - name: Run database tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          for file in database/*.sql tests/*.sql; do
+            echo "Running $file" | tee -a reports/results.txt
+            docker exec -i qa-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'DemoOnly!2026Sql' -C -b -r1 < "$file" | tee -a reports/results.txt
+          done
+          if grep -Eq 'DB-[0-9]+[[:space:]]+FAIL' reports/results.txt; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: database-results
+          path: reports/
+      - name: Remove disposable database
+        if: always()
+        run: docker rm -f qa-sql || true
