@@ -1,0 +1,56 @@
+:ON ERROR EXIT
+USE QA_Sales_Demo;
+GO
+IF DB_NAME() <> N'QA_Sales_Demo' THROW 50001, 'Demo database required', 1;
+SET XACT_ABORT OFF;
+DECLARE @before int=(SELECT StockQuantity FROM dbo.Inventory WHERE ProductID=1);
+BEGIN TRAN;
+UPDATE dbo.Inventory SET StockQuantity=StockQuantity-1 WHERE ProductID=1;
+IF (SELECT StockQuantity FROM dbo.Inventory WHERE ProductID=1)<>@before-1
+BEGIN
+ ROLLBACK;
+ THROW 51015,'DB-015 transaction update',1;
+END;
+ROLLBACK;
+IF (SELECT StockQuantity FROM dbo.Inventory WHERE ProductID=1)<>@before THROW 51016,'DB-016 rollback',1;
+BEGIN TRY
+ BEGIN TRAN;
+ UPDATE dbo.Inventory SET StockQuantity=-1 WHERE ProductID=1;
+ ROLLBACK;
+ THROW 51017,'DB-017 negative stock accepted',1;
+END TRY
+BEGIN CATCH
+ IF @@TRANCOUNT>0 ROLLBACK;
+ IF ERROR_NUMBER()<>547 THROW;
+END CATCH;
+BEGIN TRY
+ BEGIN TRAN;
+ INSERT dbo.Customers VALUES(999,N'Demo duplicate',N'a@example.invalid');
+ ROLLBACK;
+ THROW 51018,'DB-018 duplicate email accepted',1;
+END TRY
+BEGIN CATCH
+ IF @@TRANCOUNT>0 ROLLBACK;
+ IF ERROR_NUMBER() NOT IN (2601,2627) THROW;
+END CATCH;
+BEGIN TRY
+ BEGIN TRAN;
+ INSERT dbo.Orders VALUES(999,999,10);
+ ROLLBACK;
+ THROW 51019,'DB-019 orphan order accepted',1;
+END TRY
+BEGIN CATCH
+ IF @@TRANCOUNT>0 ROLLBACK;
+ IF ERROR_NUMBER()<>547 THROW;
+END CATCH;
+BEGIN TRY
+ BEGIN TRAN;
+ INSERT dbo.OrderItems VALUES(2,2,0,50);
+ ROLLBACK;
+ THROW 51020,'DB-020 zero quantity accepted',1;
+END TRY
+BEGIN CATCH
+ IF @@TRANCOUNT>0 ROLLBACK;
+ IF ERROR_NUMBER()<>547 THROW;
+END CATCH;
+PRINT 'DB-015 through DB-020 PASS';
