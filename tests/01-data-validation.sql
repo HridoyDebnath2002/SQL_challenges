@@ -1,6 +1,7 @@
+:ON ERROR EXIT
 USE QA_Sales_Demo;
 GO
-IF DB_NAME() <> N'QA_Sales_Demo' RETURN;
+IF DB_NAME() <> N'QA_Sales_Demo' THROW 50001, 'Demo database required', 1;
 SELECT 'DB-001' AS TestID, CASE WHEN COUNT(*)=2 THEN 'PASS' ELSE 'FAIL' END AS Result FROM dbo.Customers;
 SELECT 'DB-002' AS TestID, CASE WHEN COUNT(*)=0 THEN 'PASS' ELSE 'FAIL' END AS Result FROM dbo.Customers WHERE Email IS NULL OR LTRIM(RTRIM(Email))='';
 SELECT 'DB-003' AS TestID, CASE WHEN EXISTS (SELECT Email FROM dbo.Customers GROUP BY Email HAVING COUNT(*)>1) THEN 'FAIL' ELSE 'PASS' END AS Result;
