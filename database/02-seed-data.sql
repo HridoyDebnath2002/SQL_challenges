@@ -1,3 +1,4 @@
+:ON ERROR EXIT
 USE QA_Sales_Demo;
 GO
 IF DB_NAME() <> N'QA_Sales_Demo' OR OBJECT_ID(N'dbo.Customers') IS NULL
