@@ -1,3 +1,5 @@
+-- Execute in SQLCMD mode on an isolated instance.
+:ON ERROR EXIT
 USE master;
 GO
 IF DB_ID(N'QA_Sales_Demo') IS NOT NULL
